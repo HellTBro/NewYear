@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03030a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Интерактивная 3D-медуза из цифр, которая собирается в сердце с надписью С Новым годом!" />
+  <title>С Новым годом!</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Cpath d='M8 16c0-5 3.6-9 8-9s8 4 8 9c-2-1.5-14-1.5-16 0z' fill='%23a234ff'/%3E%3Cpath d='M11 16c0 4-1 7-1 10M16 16c0 4.5.5 7.5 0 11M21 16c0 4 1 7 1 10' stroke='%23247aff' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <style>
+/* Hallmark v2.0.0 · Mobile-First Canvas Experience · genre: atmospheric · theme: custom (abyssal-void) */
+/* Critique: strictly phone-proportioned portrait canvas with only the single fullscreen button and the bottom code card. */
+/* waive 47a: user explicitly requested the bottom code window matching the reference video's editor chrome */
+/* waive 2a: user explicitly requested red-blue-purple gradient for the jellyfish canvas glyphs; CSS chrome uses solid dark surfaces */
+
+:root {
+  --bg-void: #03030a;
+  --surface-card: rgba(14, 15, 24, 0.92);
+  --surface-card-deep: rgba(9, 10, 17, 0.96);
+  --surface-control: rgba(14, 15, 24, 0.78);
+  --surface-control-hover: rgba(34, 36, 50, 0.92);
+  --surface-control-active: rgba(48, 51, 70, 0.96);
+
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-divider: rgba(255, 255, 255, 0.08);
+  --border-focus: #8eb6ff;
+  --mask-solid: #03030a;
+
+  --ink-primary: #e6eaf5;
+  --ink-secondary: #c9cedc;
+  --ink-muted: #7f879d;
+  --ink-line-num: #5f677f;
+
+  --dot-close: #ff5f56;
+  --dot-min: #ffbd2e;
+  --dot-max: #27c93f;
+  --accent-progress: rgba(255, 255, 255, 0.48);
+
+  --syn-kw: #d28cff;
+  --syn-fn: #66a8ff;
+  --syn-id: #e6eaf5;
+  --syn-prop: #c9d4ef;
+  --syn-num: #ff6b8b;
+  --syn-str: #ff8fb3;
+  --syn-op: #8ca0cc;
+  --syn-p: #a7b0c6;
+
+  --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --phone-max-w: 420px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow-x: clip;
+  overscroll-behavior: none;
+  background-color: var(--bg-void);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.stage-shell {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  background-color: var(--bg-void);
+  overflow: hidden;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.jelly-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+  z-index: 1;
+}
+
+/* Single minimal fullscreen toggle button (always returns browser UI on second tap) */
+.fs-btn {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 5;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-control);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), color 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-btn:hover {
+  background-color: var(--surface-control-hover);
+  color: var(--ink-primary);
+  opacity: 1;
+}
+
+.fs-btn:active {
+  background-color: var(--surface-control-active);
+  transform: scale(0.92);
+  opacity: 1;
+}
+
+.fs-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fs-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.fs-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Strictly phone-proportioned bottom code window */
+.code-dock {
+  position: relative;
+  z-index: 3;
+  width: calc(100% - 24px);
+  max-width: var(--phone-max-w);
+  margin: 0 auto max(16px, env(safe-area-inset-bottom));
+}
+
+.code-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, var(--surface-card) 0%, var(--surface-card-deep) 100%);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.code-card-top-rule {
+  position: absolute;
+  inset: 0 20px auto 20px;
+  height: 1px;
+  background-color: var(--border-subtle);
+  pointer-events: none;
+}
+
+.code-header {
+  height: 36px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-divider);
+  position: relative;
+}
+
+.code-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.window-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.window-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  display: block;
+}
+
+.window-dot--close { background-color: var(--dot-close); }
+.window-dot--min   { background-color: var(--dot-min); }
+.window-dot--max   { background-color: var(--dot-max); }
+
+.code-title {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.code-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--accent-progress);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.code-viewport {
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+  padding: 8px 12px 12px;
+  mask-image: linear-gradient(180deg, transparent 0%, var(--mask-solid) 18%, var(--mask-solid) 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--mask-solid) 18%, var(--mask-solid) 82%, transparent 100%);
+}
+
+.code-lines {
+  font-family: var(--font-mono);
+  font-size: clamp(0.66rem, 3.05vw, 0.74rem);
+  line-height: 1.5;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.code-line {
+  display: flex;
+  align-items: baseline;
+  white-space: pre;
+  min-height: 1.5em;
+}
+
+.line-num {
+  width: 24px;
+  padding-right: 8px;
+  text-align: right;
+  color: var(--ink-line-num);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tok-kw   { color: var(--syn-kw); }
+.tok-fn   { color: var(--syn-fn); }
+.tok-id   { color: var(--syn-id); }
+.tok-prop { color: var(--syn-prop); }
+.tok-num  { color: var(--syn-num); }
+.tok-str  { color: var(--syn-str); }
+.tok-op   { color: var(--syn-op); }
+.tok-p    { color: var(--syn-p); }
+
+.noscript-msg {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bg-void);
+  color: var(--ink-secondary);
+  font-size: 1rem;
+  text-align: center;
+  z-index: 10;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 380px) {
+  .code-badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-btn {
+    transition: none;
+  }
+}
+
+</style>
+</head>
+<body>
+  <main class="stage-shell">
+    <h1 class="sr-only">Медуза из цифр и поздравление с Новым годом</h1>
+
+    <canvas
+      id="jellyCanvas"
+      class="jelly-canvas"
+      aria-label="3D-медуза из цифр, превращающаяся в сердце"
+    ></canvas>
+
+    <!-- Single fullscreen button: hides browser UI and toggles back -->
+    <button
+      id="btnFullscreen"
+      class="fs-btn"
+      type="button"
+      aria-label="На весь экран"
+      aria-pressed="false"
+      title="На весь экран"
+    >
+      <svg id="iconEnterFs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5" />
+      </svg>
+      <svg id="iconExitFs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+        <path d="M9.5 4.5v5h-5M19.5 9.5h-5v-5M14.5 19.5v-5h5M4.5 14.5h5v5" />
+      </svg>
+    </button>
+
+    <p class="sr-only">С Новым годом!</p>
+
+    <!-- Bottom scrolling code window -->
+    <section id="codeDock" class="code-dock" aria-label="Код анимации">
+      <div class="code-card">
+        <div class="code-card-top-rule" aria-hidden="true"></div>
+        <header class="code-header">
+          <div class="code-header-left">
+            <span class="window-dots" aria-hidden="true">
+              <span class="window-dot window-dot--close"></span>
+              <span class="window-dot window-dot--min"></span>
+              <span class="window-dot window-dot--max"></span>
+            </span>
+            <span class="code-title">jellyfish.js — код</span>
+          </div>
+          <span class="code-badge">0123456789</span>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </header>
+
+        <div class="code-viewport">
+          <div id="codeLines" class="code-lines"></div>
+        </div>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="noscript-msg">Включите JavaScript, чтобы увидеть анимацию медузы из цифр.</p>
+    </noscript>
+  </main>
+
+  <script>
+(() => {
+  "use strict";
+  document.documentElement.classList.add("js");
+
+  const canvas = document.getElementById("jellyCanvas");
+  // Avoid desynchronized: true — prevents compositor freezes/glitches when toggling fullscreen on mobile Chrome!
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const codeDock = document.getElementById("codeDock");
+  const codeLinesEl = document.getElementById("codeLines");
+  const progressFill = document.getElementById("progressFill");
+
+  const btnFullscreen = document.getElementById("btnFullscreen");
+  const iconEnterFs = document.getElementById("iconEnterFs");
+  const iconExitFs = document.getElementById("iconExitFs");
+
+  // Offscreen buffers: sharp digit layer + tight restrained sheen (clean dark background, falling digits only!)
+  const glyphCanvas = document.createElement("canvas");
+  const gctx = glyphCanvas.getContext("2d", { alpha: true });
+
+  const bloom1 = document.createElement("canvas");
+  const bctx1 = bloom1.getContext("2d", { alpha: true });
+  const bloom2 = document.createElement("canvas");
+  const bctx2 = bloom2.getContext("2d", { alpha: true });
+
+  // =========================================================================
+  // CONSTANTS & EXACT 15.0s TIMELINE
+  //   0.0 ..  1.8s  -> fast, silky spiral assembly into 3D jellyfish
+  //   1.8 ..  8.8s  -> 2 full graceful underwater swim cycles (3.5s period)
+  //   8.8 .. 13.0s  -> DIRECT swirling morph jellyfish -> 3D beating heart (zero vanish!)
+  //  10.2 .. 14.7s  -> "С Новым годом ❤️" assembles from the same 0–9 digits beneath the heart
+  //  15.0s+         -> complete, gently beating & swaying forever
+  // =========================================================================
+  const DIGITS = "0123456789";
+  const SCATTER_START = 8.8;
+  const HEART_MORPH_DUR = 4.2;     // direct continuous morph: no disappearing gap
+  const WISH_START_OFFSET = 1.4;   // starts at 10.2s while heart is swirling into place
+  const TIMELINE_TOTAL = 15.0;
+  const PULSE_PERIOD = 3.5;
+  const OMEGA = (Math.PI * 2) / PULSE_PERIOD;
+  const CAM_DIST = 13.2;
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smootherstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  };
+
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = createRng(20261231);
+
+  // Vivid crimson-red -> luminous purple -> electric royal/cerulean blue gradient
+  const GRAD_STOPS = [
+    [0.0, [255, 22, 52]],
+    [0.2, [242, 26, 92]],
+    [0.42, [156, 38, 255]],
+    [0.62, [86, 52, 255]],
+    [0.8, [28, 108, 255]],
+    [1.0, [34, 178, 255]],
+  ];
+
+  function sampleGradientRGB(u, out) {
+    const t = clamp(u, 0, 1);
+    for (let i = 0; i < GRAD_STOPS.length - 1; i++) {
+      const s0 = GRAD_STOPS[i];
+      const s1 = GRAD_STOPS[i + 1];
+      if (t >= s0[0] && t <= s1[0]) {
+        const k = (t - s0[0]) / (s1[0] - s0[0]);
+        out[0] = mix(s0[1][0], s1[1][0], k);
+        out[1] = mix(s0[1][1], s1[1][1], k);
+        out[2] = mix(s0[1][2], s1[1][2], k);
+        return;
+      }
+    }
+    const last = GRAD_STOPS[GRAD_STOPS.length - 1][1];
+    out[0] = last[0];
+    out[1] = last[1];
+    out[2] = last[2];
+  }
+
+  // =========================================================================
+  // SUPERSAMPLED DIGIT SPRITE ATLAS (1600x1656 <= 2048px GPU-safe)
+  // =========================================================================
+  const ATLAS_HUES = 36;
+  const ATLAS_TIERS = 4;
+  const CELL_W = 40;
+  const CELL_H = 46;
+  const ATLAS_W = 10 * ATLAS_TIERS * CELL_W; // 1600
+  const ATLAS_H = ATLAS_HUES * CELL_H;      // 1656
+  const ATLAS_STRIDE = 10 * ATLAS_TIERS;
+  const TIER_LUM = [0.58, 0.84, 1.08, 1.24];
+  const TIER_WHITE = [0.0, 0.0, 0.08, 0.30];
+
+  const atlas = document.createElement("canvas");
+  atlas.width = ATLAS_W;
+  atlas.height = ATLAS_H;
+  const actx = atlas.getContext("2d", { alpha: true });
+
+  const SRC_X = new Uint16Array(ATLAS_HUES * ATLAS_STRIDE);
+  const SRC_Y = new Uint16Array(ATLAS_HUES * ATLAS_STRIDE);
+  for (let h = 0; h < ATLAS_HUES; h++) {
+    for (let t = 0; t < ATLAS_TIERS; t++) {
+      for (let d = 0; d < 10; d++) {
+        const idx = h * ATLAS_STRIDE + t * 10 + d;
+        SRC_X[idx] = (t * 10 + d) * CELL_W;
+        SRC_Y[idx] = h * CELL_H;
+      }
+    }
+  }
+
+  function bakeAtlas() {
+    actx.clearRect(0, 0, ATLAS_W, ATLAS_H);
+    actx.font = '700 30px "Cascadia Mono", Consolas, ui-monospace, monospace';
+    actx.textAlign = "center";
+    actx.textBaseline = "middle";
+    const tmp = [0, 0, 0];
+    for (let h = 0; h < ATLAS_HUES; h++) {
+      sampleGradientRGB(h / (ATLAS_HUES - 1), tmp);
+      const cy = h * CELL_H + CELL_H * 0.5;
+      for (let t = 0; t < ATLAS_TIERS; t++) {
+        const lm = TIER_LUM[t];
+        const wm = TIER_WHITE[t];
+        const r = Math.min(255, Math.round(mix(tmp[0] * lm, 255, wm)));
+        const g = Math.min(255, Math.round(mix(tmp[1] * lm, 255, wm)));
+        const b = Math.min(255, Math.round(mix(tmp[2] * lm, 255, wm)));
+        actx.fillStyle = `rgb(${r},${g},${b})`;
+        for (let d = 0; d < 10; d++) {
+          actx.fillText(DIGITS[d], (t * 10 + d) * CELL_W + CELL_W * 0.5, cy);
+        }
+      }
+    }
+  }
+  // Dedicated tiny sprite strip for falling digit-snowflakes: pure white -> lavender -> rich violet!
+  const SNOW_STOPS = [
+    [255, 255, 255], // pure frost white
+    [244, 232, 255], // pearl white-lavender
+    [224, 194, 255], // soft lilac
+    [196, 146, 255], // luminous violet
+    [164, 96, 255],  // radiant purple
+    [134, 62, 255],  // deep royal purple
+  ];
+  const SNOW_ROWS = SNOW_STOPS.length;
+  const snowAtlas = document.createElement("canvas");
+  snowAtlas.width = 10 * CELL_W;       // 400px
+  snowAtlas.height = SNOW_ROWS * CELL_H; // 276px
+  const sctx = snowAtlas.getContext("2d", { alpha: true });
+
+  function bakeSnowAtlas() {
+    sctx.clearRect(0, 0, snowAtlas.width, snowAtlas.height);
+    sctx.font = '700 30px "Cascadia Mono", Consolas, ui-monospace, monospace';
+    sctx.textAlign = "center";
+    sctx.textBaseline = "middle";
+    for (let r = 0; r < SNOW_ROWS; r++) {
+      const c = SNOW_STOPS[r];
+      sctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+      const cy = r * CELL_H + CELL_H * 0.5;
+      for (let d = 0; d < 10; d++) {
+        sctx.fillText(DIGITS[d], d * CELL_W + CELL_W * 0.5, cy);
+      }
+    }
+  }
+  bakeAtlas();
+  bakeSnowAtlas();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { bakeAtlas(); bakeSnowAtlas(); }).catch(() => {});
+  }
+
+  // =========================================================================
+  // RESPONSIVE SIZING — DEBOUNCED & NO-OP GUARDED (fixes fullscreen freeze!)
+  // =========================================================================
+  let viewW = 390;
+  let viewH = 844;
+  let dpr = 1;
+  let lastPxW = 0;
+  let lastPxH = 0;
+  let cachedDockH = 192;
+  let cachedLineH = 18;
+  let lastTransformY = -9999;
+  let lastProg = -1;
+  let resizeTimer = 0;
+
+  function measureDOM() {
+    cachedDockH = Math.max(168, codeDock.offsetHeight + 28);
+    const firstLine = codeLinesEl.firstElementChild;
+    if (firstLine) {
+      cachedLineH = firstLine.getBoundingClientRect().height || 18;
+    }
+  }
+
+  function applyResize() {
+    const nextW = Math.max(1, Math.round(window.innerWidth));
+    const nextH = Math.max(1, Math.round(document.documentElement.clientHeight || window.innerHeight));
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pxW = Math.round(nextW * nextDpr);
+    const pxH = Math.round(nextH * nextDpr);
+
+    // Never reallocate/wipe backing buffers if dimensions haven't actually changed!
+    if (pxW === lastPxW && pxH === lastPxH && nextW === viewW && nextH === viewH) {
+      measureDOM();
+      return;
+    }
+
+    viewW = nextW;
+    viewH = nextH;
+    dpr = nextDpr;
+    lastPxW = pxW;
+    lastPxH = pxH;
+
+    canvas.width = pxW;
+    canvas.height = pxH;
+    glyphCanvas.width = pxW;
+    glyphCanvas.height = pxH;
+
+    bloom1.width = Math.max(1, Math.round(viewW * 0.25));
+    bloom1.height = Math.max(1, Math.round(viewH * 0.25));
+    bloom2.width = Math.max(1, Math.round(viewW * 0.125));
+    bloom2.height = Math.max(1, Math.round(viewH * 0.125));
+
+    measureDOM();
+  }
+
+  function scheduleResize(delayMs = 100) {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = 0;
+      applyResize();
+    }, delayMs);
+  }
+
+  window.addEventListener("resize", () => scheduleResize(100), { passive: true });
+  window.addEventListener("orientationchange", () => scheduleResize(220), { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(measureDOM).observe(codeDock);
+  }
+
+  // =========================================================================
+  // BIOLOGY & SYMMETRICAL 3D JELLYFISH PROFILE
+  // =========================================================================
+  function pulseWave(phaseRad) {
+    const u = (((phaseRad / (Math.PI * 2)) % 1) + 1) % 1;
+    if (u < 0.34) return smootherstep(0.0, 0.34, u);
+    if (u < 0.44) return 1.0 - 0.03 * smootherstep(0.34, 0.44, u);
+    return 0.97 * (1.0 - smootherstep(0.44, 1.0, u));
+  }
+
+  function heartbeat(phase) {
+    const u = ((phase % 1) + 1) % 1;
+    const lub = Math.exp(-Math.pow((u - 0.14) / 0.068, 2));
+    const dub = 0.62 * Math.exp(-Math.pow((u - 0.31) / 0.056, 2));
+    return lub + dub;
+  }
+
+  function swimOffset(time) {
+    const u = time / PULSE_PERIOD;
+    const frac = u - Math.floor(u);
+    return (
+      Math.sin(frac * Math.PI * 2 - 0.9) * 0.34 +
+      Math.sin(frac * Math.PI * 4 - 1.5) * 0.04 +
+      Math.sin(time * 0.42) * 0.18
+    );
+  }
+
+  // Balanced, symmetrical Chrysaora bell dome with gentle inward skirt tuck
+  function bellProfile(v) {
+    const theta = v * Math.PI * 0.56;
+    let r = Math.sin(theta) * 2.52 + Math.sin(v * Math.PI) * 0.16;
+    r *= 1.0 - 0.09 * Math.pow(v, 4.2);
+    const y = Math.cos(theta) * 2.2 + 0.62 - 0.2 * Math.pow(v, 2.2);
+    return { r, y };
+  }
+
+  // Exact margin constants shared between bell, rim, AND tentacle anchors (seamless attachment!)
+  const RIM_V = 0.97;
+  const RIM_PROFILE = bellProfile(RIM_V);
+  const RIM_R_CONST = RIM_PROFILE.r;
+  const RIM_Y_CONST = RIM_PROFILE.y;
+  const RIM_V_POW118 = Math.pow(RIM_V, 1.18);
+  const RIM_V_POW20 = Math.pow(RIM_V, 2.0);
+  const RIM_V_POW22 = Math.pow(RIM_V, 2.2);
+  const RIM_V_POW38 = Math.pow(RIM_V, 3.8);
+
+  // =========================================================================
+  // BUILD CLEAN, ALIGNED 3D JELLYFISH POINT CLOUD
+  // =========================================================================
+  const points = [];
+
+  // 1. Outer bell dome (smooth crown apex + 16 crisp radial pleats)
+  const bellRings = 26;
+  for (let i = 0; i <= bellRings; i++) {
+    const v = i === 0 ? 0 : 0.04 + (i / bellRings) * 0.96;
+    const { r: rBase, y: yBase } = bellProfile(v);
+    const count = i === 0 ? 1 : Math.max(6, Math.round(rBase * 19));
+    const ringOffset = i * 0.237;
+    const vPow20 = Math.pow(v, 2.0);
+    const vPow38 = Math.pow(v, 3.8);
+    const vPow118 = Math.pow(v, 1.18);
+    const vPow22 = Math.pow(v, 2.2);
+    for (let j = 0; j < count; j++) {
+      const angle = (j / count) * Math.PI * 2 + ringOffset + (rng() - 0.5) * 0.03;
+      const ribWave = Math.cos(angle * 16);
+      points.push({
+        kind: 0,
+        v,
+        bodyV: v * 0.4,
+        angle,
+        cosA: Math.cos(angle),
+        sinA: Math.sin(angle),
+        rBase: rBase + ribWave * 0.095 * vPow20,
+        yBase: yBase + ribWave * 0.075 * vPow38,
+        vPow118,
+        vPow22,
+        ribBias: Math.max(0, ribWave),
+        seed: rng(),
+        formStart: 0.02 + v * 0.34 + rng() * 0.14,
+        formDur: 0.58 + rng() * 0.24,
+        digitBase: Math.floor(rng() * 10),
+        digitRate: 0.4 + rng() * 0.4,
+        sizeMul: 0.24 * (0.94 + rng() * 0.24),
+        gradShift: (rng() - 0.5) * 0.05,
+      });
+    }
+  }
+
+  // 2. Inner subumbrella + bright double rim aligned identically to bell pleats
+  for (let i = 0; i < 300; i++) {
+    const isRim = i < 120;
+    const v = isRim ? RIM_V : 0.28 + rng() * 0.66;
+    const angle = isRim ? (i / 120) * Math.PI * 2 : rng() * Math.PI * 2;
+    const { r: rOuter, y: yOuter } = bellProfile(v);
+    const rScale = isRim ? 0.98 : 0.76 + rng() * 0.1;
+    const ribWave = Math.cos(angle * 16);
+    points.push({
+      kind: isRim ? 1 : 2,
+      v,
+      bodyV: v * 0.4,
+      angle,
+      cosA: Math.cos(angle),
+      sinA: Math.sin(angle),
+      rBase: rOuter * rScale + ribWave * 0.09 * Math.pow(v, 2.0),
+      yBase: yOuter + ribWave * 0.075 * Math.pow(v, 3.8) - (isRim ? 0.02 : 0.1),
+      vPow118: Math.pow(v, 1.18),
+      vPow22: Math.pow(v, 2.2),
+      ribBias: isRim ? 1.0 : 0.5,
+      seed: rng(),
+      formStart: 0.1 + v * 0.34 + rng() * 0.14,
+      formDur: 0.56 + rng() * 0.22,
+      digitBase: Math.floor(rng() * 10),
+      digitRate: 0.42 + rng() * 0.4,
+      sizeMul: 0.24 * (isRim ? 1.05 + rng() * 0.18 : 0.84 + rng() * 0.18),
+      gradShift: isRim ? 0.08 * Math.sin(angle * 4) : -0.06,
+    });
+  }
+
+  // 3. Symmetrical 4-lobe crimson inner core
+  for (let lobe = 0; lobe < 4; lobe++) {
+    const lobeAngle = (lobe / 4) * Math.PI * 2 + Math.PI / 4;
+    for (let j = 0; j < 52; j++) {
+      const subA = (j / 52) * Math.PI * 2;
+      const rad = 0.44 + 0.34 * Math.cos(subA);
+      const cx = Math.cos(lobeAngle) * 0.68 + Math.cos(lobeAngle + Math.PI / 2) * (Math.sin(subA) * 0.38);
+      const cz = Math.sin(lobeAngle) * 0.68 + Math.sin(lobeAngle + Math.PI / 2) * (Math.sin(subA) * 0.38);
+      const x = cx * (0.72 + rad * 0.42) + (rng() - 0.5) * 0.06;
+      const z = cz * (0.72 + rad * 0.42) + (rng() - 0.5) * 0.06;
+      const r = Math.hypot(x, z);
+      const y = 1.62 - 0.35 * (r * r) + (rng() - 0.5) * 0.12;
+      const angle = Math.atan2(z, x);
+      points.push({
+        kind: 3,
+        v: clamp(r / 1.5, 0, 1),
+        bodyV: 0.1,
+        angle,
+        cosA: Math.cos(angle),
+        sinA: Math.sin(angle),
+        rBase: r,
+        yBase: y,
+        seed: rng(),
+        formStart: 0.02 + rng() * 0.25,
+        formDur: 0.52 + rng() * 0.2,
+        digitBase: Math.floor(rng() * 10),
+        digitRate: 0.45 + rng() * 0.38,
+        sizeMul: 0.24 * (0.96 + rng() * 0.18),
+        gradShift: (rng() - 0.5) * 0.04,
+      });
+    }
+  }
+
+  // 4. Four symmetrical ruffled oral arms (balanced length tucked neatly inside outer tentacles)
+  for (let a = 0; a < 4; a++) {
+    const baseAngle = (a / 4) * Math.PI * 2 + 0.35;
+    const armLen = 4.05 + (a % 2) * 0.42;
+    const armSteps = 66;
+    for (let sIdx = 0; sIdx < armSteps; sIdx++) {
+      const s = sIdx / (armSteps - 1);
+      const width = 0.44 * Math.pow(1 - s * 0.72, 0.7) + 0.05;
+      const strands = s < 0.75 ? 3 : 2;
+      const lag = Math.pow(s, 1.42);
+      // Balanced outward opening (neither pinched shut nor sprawling wildly)
+      const spreadBase = 0.40 + Math.pow(s, 0.9) * 0.48;
+      const lumFade = mix(1.06, 0.58, lag);
+      for (let k = 0; k < strands; k++) {
+        const across = strands === 1 ? 0 : (k / (strands - 1)) * 2 - 1;
+        const isEdge = Math.abs(across) > 0.75;
+        points.push({
+          kind: 4,
+          armIndex: a,
+          baseAngle,
+          s,
+          v: clamp(s, 0, 1),
+          bodyV: 0.4 + s * 0.6,
+          armLen,
+          across,
+          width,
+          lag,
+          spreadBase,
+          rufflePhase: s * 18.0 + a * 1.9 + across * 0.9,
+          armLumBase: (isEdge ? 1.12 : 0.68) * lumFade,
+          armGradBase: 0.32 + s * 0.62 + (isEdge ? -0.06 : 0.04),
+          seed: rng(),
+          formStart: 0.16 + s * 0.38 + rng() * 0.14,
+          formDur: 0.58 + rng() * 0.22,
+          digitBase: Math.floor(rng() * 10),
+          digitRate: 0.4 + rng() * 0.4,
+          sizeMul: 0.24 * (isEdge ? 0.98 + rng() * 0.2 : 0.82 + rng() * 0.16),
+          gradShift: (rng() - 0.5) * 0.06,
+        });
+      }
+    }
+  }
+
+  // 5. Eighteen evenly spaced tentacles anchored EXACTLY to the pleated bell rim (moderate graceful flare!)
+  for (let tIdx = 0; tIdx < 18; tIdx++) {
+    const baseAngle = (tIdx / 18) * Math.PI * 2;
+    const ribWave = Math.cos(baseAngle * 16);
+    const anchorRBase = RIM_R_CONST * (0.91 + (tIdx % 2) * 0.06) + ribWave * 0.095 * RIM_V_POW20;
+    const anchorYBase = RIM_Y_CONST + ribWave * 0.075 * RIM_V_POW38;
+    const length = 3.25 + (tIdx % 3) * 1.05 + rng() * 0.65;
+    const swayFreq = 0.85 + rng() * 0.45;
+    const swayPhase = rng() * Math.PI * 2;
+    // Moderate graceful fan (not bunched shut, not overly splayed wide!)
+    const flareAmt = 0.08 + 0.18 * ((tIdx % 3) / 2);
+    const steps = Math.round(length * 6.8);
+    for (let k = 0; k < steps; k++) {
+      const s = k / Math.max(1, steps - 1);
+      const seed = rng();
+      points.push({
+        kind: 5,
+        tIdx,
+        baseAngle,
+        anchorRBase,
+        anchorYBase,
+        length,
+        s,
+        v: s,
+        bodyV: 0.4 + s * 0.6,
+        swayFreq,
+        swayPhase,
+        lag: Math.pow(s, 1.38),
+        flareMul: 1.0 + flareAmt * Math.pow(s, 0.9),
+        openBloomMul: 0.09 * Math.pow(s, 0.95),
+        tentLumBase: mix(1.08, 0.54, Math.pow(s, 1.4)),
+        crimsonSpark: tIdx % 4 === 0 && s > 0.1 && s < 0.36 && seed > 0.62,
+        seed,
+        formStart: 0.22 + s * 0.4 + rng() * 0.14,
+        formDur: 0.58 + rng() * 0.22,
+        digitBase: Math.floor(rng() * 10),
+        digitRate: 0.36 + rng() * 0.38,
+        sizeMul: 0.24 * (mix(1.02, 0.78, s) + rng() * 0.12),
+        gradShift: (rng() - 0.5) * 0.05,
+      });
+    }
+  }
+
+  // Tight initial assembly + sculpted 3D heart target + fast parabolic swirl arc offsets!
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    const a = rng() * Math.PI * 2;
+    const el = (rng() - 0.5) * Math.PI * 0.7;
+    const dist = 0.8 + rng() * 2.2;
+    p.startX = Math.cos(el) * Math.cos(a) * dist * 0.7;
+    p.startY = Math.sin(el) * dist * 0.8 - 1.0;
+    p.startZ = Math.cos(el) * Math.sin(a) * dist * 0.7;
+
+    const role = rng();
+    const u = rng() * Math.PI * 2;
+    const hx0 = 16 * Math.pow(Math.sin(u), 3);
+    const hy0 = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+    const side = rng() < 0.5 ? -1 : 1;
+
+    let radial, zDepth;
+    if (role < 0.18) {
+      radial = 0.97 + (rng() - 0.5) * 0.05;
+      zDepth = (rng() - 0.5) * 0.34;
+      p.heartEdge = 1;
+    } else if (role < 0.27) {
+      radial = 0.25 + rng() * 0.42;
+      zDepth = side * (0.28 + rng() * 0.62);
+      p.heartEdge = -1;
+    } else {
+      radial = Math.pow(rng(), 0.42) * 0.99;
+      const dome = Math.sqrt(Math.max(0.0, 1.0 - radial * radial));
+      zDepth = side * (0.14 + dome * 1.38) * (0.94 + rng() * 0.12);
+      p.heartEdge = 0;
+    }
+
+    const tipTaper = smootherstep(-16.0, 4.0, hy0);
+    p.heartX = hx0 * radial * 0.205;
+    p.heartY = (hy0 + 2.0) * radial * 0.205;
+    p.heartZ = zDepth * (0.28 + 0.72 * tipTaper) * 0.84;
+    p.heartRadial = radial;
+
+    // Fast continuous direct-morph swirl arc (no Math.pow, zero empty vanish gap!)
+    const arcA = p.angle !== undefined ? p.angle + (rng() - 0.5) * 1.2 : rng() * Math.PI * 2;
+    const arcR = 1.05 + rng() * 1.85;
+    p.arcX = Math.cos(arcA) * arcR;
+    p.arcY = 0.55 + (rng() - 0.4) * 1.9;
+    p.arcZ = Math.sin(arcA) * arcR;
+    p.morphDelay = (1.0 - radial) * 0.35 + rng() * 0.95;
+    p.morphDur = 2.0 + rng() * 1.15; // completes cleanly by ~13.0s!
+    p.heartSparkle = p.seed > 0.84 && p.heartEdge > 0;
+    p.shimmerPhase = p.seed * 6.283185 - p.v * 3.8;
+  }
+
+  // 6. Digit-rasterized "С Новым" / "годом" + crimson heart ❤️ (same atlas & zero-GC pool!)
+  const wishPoints = [];
+  {
+    const tw = 680;
+    const th = 250;
+    const off = document.createElement("canvas");
+    off.width = tw;
+    off.height = th;
+    const octx = off.getContext("2d", { willReadFrequently: true });
+    octx.fillStyle = "#ffffff";
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.font = '800 94px "Segoe UI", system-ui, -apple-system, Arial, sans-serif';
+    if ("letterSpacing" in octx) octx.letterSpacing = "3px";
+    octx.fillText("С Новым", tw * 0.5, 68);
+    octx.fillText("годом", tw * 0.40, 174);
+    const imgText = octx.getImageData(0, 0, tw, th).data;
+
+    octx.clearRect(0, 0, tw, th);
+    const hcx = tw * 0.745;
+    const hcy = 172;
+    const hs = 3.25;
+    octx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(a), 3) * hs * 0.72;
+      const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * hs * 0.72;
+      if (i === 0) octx.moveTo(hcx + hx, hcy + hy);
+      else octx.lineTo(hcx + hx, hcy + hy);
+    }
+    octx.closePath();
+    octx.fillStyle = "#ffffff";
+    octx.fill();
+    const imgHeart = octx.getImageData(0, 0, tw, th).data;
+
+    // Staggered 5px grid catches all diagonal strokes cleanly (м, в, ы, д, о, г)
+    const step = 5;
+    for (let row = 0, y = 3; y < th; row++, y += step) {
+      const xShift = (row & 1) ? 2 : 0;
+      for (let x = 3 + xShift; x < tw; x += step) {
+        const idx = (y * tw + x) * 4 + 3;
+        const isHeart = imgHeart[idx] > 110;
+        const isText = !isHeart && imgText[idx] > 85;
+        if (!isHeart && !isText) continue;
+        const nx = (x - tw * 0.5) / tw;
+        const ny = (y - th * 0.5) / tw;
+        const startA = rng() * Math.PI * 2;
+        const startR = 0.22 + rng() * 0.45;
+        wishPoints.push({
+          nx,
+          ny,
+          isHeart,
+          hcxNorm: (hcx - tw * 0.5) / tw,
+          hcyNorm: (hcy - th * 0.5) / tw,
+          startNX: nx + Math.cos(startA) * startR,
+          startNY: ny + Math.sin(startA) * startR - 0.12,
+          // Fast clean left-to-right assembly completing cleanly before 15.0s!
+          delay: (x / tw) * 0.85 + rng() * 0.55,
+          dur: 1.45 + rng() * 0.65,
+          digitBase: Math.floor(rng() * 10),
+          digitRate: 0.45 + rng() * 0.4,
+          hueRow: clamp(
+            Math.round((isHeart ? 0.02 + rng() * 0.07 : clamp(0.05 + (x / tw) * 0.8 + (y / th) * 0.08, 0, 0.95)) * (ATLAS_HUES - 1)),
+            0,
+            ATLAS_HUES - 1
+          ),
+          shimmerPhase: rng() * 6.283185,
+          sizeMul: isHeart ? 0.94 + rng() * 0.12 : 0.92 + rng() * 0.12,
+        });
+      }
+    }
+  }
+
+  // 7. Unmistakable 6-armed dendrite 3D snowflakes built from white -> lavender -> purple 0–9 digits!
+  // Long sharp spines + tight chevron barbs carve deep dark notches so every star reads immediately.
+  const FLAKE_TEMPLATE = [];
+  FLAKE_TEMPLATE.push({ x: 0, y: 0, z: 0.06, rNorm: 0.0, dOff: 0 });
+  for (let arm = 0; arm < 6; arm++) {
+    const a = (arm / 6) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    // 5 crisp digits forming a long slender ray (center white -> tip purple)
+    const spine = [0.25, 0.50, 0.75, 1.00, 1.24];
+    for (let k = 0; k < spine.length; k++) {
+      const r = spine[k];
+      FLAKE_TEMPLATE.push({
+        x: ca * r,
+        y: sa * r,
+        z: (4 - k) * 0.015 - 0.02,
+        rNorm: r / 1.24,
+        dOff: (arm * 3 + k) % 10,
+      });
+    }
+    // Tight short chevron barbs at r = 0.64 so deep empty wedges stay wide open between all 6 rays!
+    const bx = ca * 0.64, by = sa * 0.64;
+    for (let side = -1; side <= 1; side += 2) {
+      const ba = a + side * 0.86;
+      FLAKE_TEMPLATE.push({
+        x: bx + Math.cos(ba) * 0.26,
+        y: by + Math.sin(ba) * 0.26,
+        z: side * 0.035,
+        rNorm: 0.82,
+        dOff: (arm * 5 + (side > 0 ? 4 : 8)) % 10,
+      });
+    }
+  }
+
+  // 7 balanced 3D snowflakes kept cleanly away from heart center & "С Новым годом"
+  const SNOW_SLOTS = [
+    [0.14, 0.14, 34],
+    [0.83, 0.17, 36],
+    [0.11, 0.49, 28],
+    [0.88, 0.52, 31],
+    [0.49, 0.08, 22],
+    [0.16, 0.70, 21],
+    [0.87, 0.74, 24],
+  ];
+  const SNOW_COUNT = SNOW_SLOTS.length;
+  const snowflakes = SNOW_SLOTS.map(([nx, ny0, radius]) => ({
+    nx,
+    ny0,
+    radius,
+    speed: 0.030 + rng() * 0.024,
+    swayAmp: 0.018 + rng() * 0.022,
+    swayFreq: 0.45 + rng() * 0.4,
+    phase: rng() * Math.PI * 2,
+    rotZ0: rng() * Math.PI * 2,
+    rxSpd: 0.42 + rng() * 0.28,
+    rySpd: 0.36 + rng() * 0.26,
+    rzSpd: (rng() < 0.5 ? -1 : 1) * (0.24 + rng() * 0.26),
+    digitBase: Math.floor(rng() * 10),
+    digitRate: 0.22 + rng() * 0.22,
+    alpha: radius >= 30 ? 0.92 : 0.68,
+  }));
+
+  // Zero-allocation TypedArray render pool (snowflakes drawn directly from snowAtlas!)
+  const MAX_DRAW = points.length + wishPoints.length;
+  const pSX = new Float32Array(MAX_DRAW);
+  const pSY = new Float32Array(MAX_DRAW);
+  const pZ = new Float32Array(MAX_DRAW);
+  const pSize = new Float32Array(MAX_DRAW);
+  const pAlpha = new Float32Array(MAX_DRAW);
+  const pSprite = new Uint16Array(MAX_DRAW);
+  const order = new Uint16Array(MAX_DRAW);
+  for (let i = 0; i < MAX_DRAW; i++) order[i] = i;
+  let lastDrawCount = 0;
+
+  // =========================================================================
+  // BOTTOM CODE CARD (synced precisely to 15.0s story)
+  // =========================================================================
+  const CODE_LINES = [
+    [1,  [["kw","const "],["id","mesh "],["op","= "],["kw","await "],["fn","load"],["p","("],["str",'"jellyfish_digits.bin"'],["p",");"]]],
+    [2,  [["kw","const "],["id","digits "],["op","= "],["p","[..."],["str",'"0123456789"'],["p","];"]]],
+    [3,  [["kw","const "],["id","palette "],["op","= "],["p","["],["str",'"#ff1634"'],["p",", "],["str",'"#9c26ff"'],["p",", "],["str",'"#1c6cff"'],["p","];"]]],
+    [4,  [["kw","const "],["id","camera "],["op","= "],["p","{ "],["prop","distance"],["p",": "],["num","13.2"],["p",", "],["prop","pitch"],["p",": "],["num","0.26"],["p"," };"]]],
+    [5,  []],
+    [6,  [["kw","function "],["fn","formBell"],["p","("],["id","point"],["p",", "],["id","t"],["p",") {"]]],
+    [7,  [["kw","  const "],["id","rise "],["op","= "],["fn","smootherstep"],["p","("],["num","0.0"],["p",", "],["num","1.8"],["p",", "],["id","t"],["p",");"]]],
+    [8,  [["kw","  return "],["fn","mix"],["p","("],["id","point"],["p","."],["prop","origin"],["p",", "],["id","point"],["p","."],["prop","pos"],["p",", "],["id","rise"],["p",");"]]],
+    [9,  [["p","}"]]],
+    [10, []],
+    [11, [["kw","function "],["fn","pulseBell"],["p","("],["id","point"],["p",", "],["id","time"],["p",") {"]]],
+    [12, [["kw","  const "],["id","phase "],["op","= "],["id","time "],["op","* "],["num","1.80 "],["op","- "],["id","point"],["p","."],["prop","v "],["op","* "],["num","1.05"],["p",";"]]],
+    [13, [["kw","  const "],["id","beat "],["op","= "],["fn","pulseWave"],["p","("],["id","phase"],["p",");"]]],
+    [14, [["kw","  return "],["id","point"],["p","."],["prop","r "],["op","* "],["p","("],["num","1 "],["op","- "],["id","beat "],["op","* "],["num","0.14 "],["op","* "],["id","point"],["p","."],["prop","v"],["p",");"]]],
+    [15, [["p","}"]]],
+    [16, []],
+    [17, [["kw","function "],["fn","morphToHeart"],["p","("],["id","p"],["p",", "],["id","t"],["p",") {"]]],
+    [18, [["kw","  const "],["id","m "],["op","= "],["fn","smootherstep"],["p","("],["num","8.8"],["p",", "],["num","13.0"],["p",", "],["id","t"],["p",");"]]],
+    [19, [["kw","  const "],["id","arc "],["op","= "],["num","4 "],["op","* "],["id","m "],["op","* "],["p","("],["num","1 "],["op","- "],["id","m"],["p",");"]]],
+    [20, [["kw","  return "],["fn","mix"],["p","("],["id","p"],["p","."],["prop","a"],["p",", "],["id","p"],["p","."],["prop","b"],["p",", "],["id","m"],["p",") "],["op","+ "],["id","p"],["p","."],["prop","arc "],["op","* "],["id","arc"],["p",";"]]],
+    [21, [["p","}"]]],
+    [22, []],
+    [23, [["kw","const "],["id","wish "],["op","= "],["str",'"С Новым годом ❤️"'],["p",";"]]],
+    [24, [["kw","const "],["id","textPts "],["op","= "],["fn","rasterDigits"],["p","("],["id","wish"],["p",", "],["id","digits"],["p",");"]]],
+    [25, [["kw","await "],["id","jellyfish"],["p","."],["fn","morph"],["p","("],["id","morphToHeart"],["p",", "],["id","textPts"],["p",");"]]],
+    [26, [["kw","await "],["id","heart"],["p","."],["fn","beat"],["p","("],["id","wish"],["p",");"]]],
+  ];
+
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < CODE_LINES.length; i++) {
+    const [num, tokens] = CODE_LINES[i];
+    const row = document.createElement("div");
+    row.className = "code-line";
+    const numSpan = document.createElement("span");
+    numSpan.className = "line-num";
+    numSpan.textContent = String(num);
+    row.appendChild(numSpan);
+    const codeSpan = document.createElement("span");
+    for (let j = 0; j < tokens.length; j++) {
+      const s = document.createElement("span");
+      s.className = `tok-${tokens[j][0]}`;
+      s.textContent = tokens[j][1];
+      codeSpan.appendChild(s);
+    }
+    row.appendChild(codeSpan);
+    frag.appendChild(row);
+  }
+  codeLinesEl.appendChild(frag);
+  applyResize();
+
+  const SCROLL_KEYS = [
+    [0.0, 0.0],
+    [1.4, 4.5],
+    [3.8, 9.6],
+    [8.2, 11.4],
+    [9.4, 15.8],
+    [12.2, 19.6],
+    [14.8, 20.6],
+  ];
+
+  function getCodeScrollLine(time) {
+    for (let i = 0; i < SCROLL_KEYS.length - 1; i++) {
+      const k0 = SCROLL_KEYS[i];
+      const k1 = SCROLL_KEYS[i + 1];
+      if (time >= k0[0] && time <= k1[0]) {
+        return mix(k0[1], k1[1], smootherstep(k0[0], k1[0], time));
+      }
+    }
+    return SCROLL_KEYS[SCROLL_KEYS.length - 1][1];
+  }
+
+  function updateCodeScroll(displayTime) {
+    const ty = -getCodeScrollLine(displayTime) * cachedLineH;
+    if (Math.abs(ty - lastTransformY) >= 0.05) {
+      lastTransformY = ty;
+      codeLinesEl.style.transform = `translate3d(0,${ty.toFixed(2)}px,0)`;
+    }
+    const prog = clamp(displayTime / TIMELINE_TOTAL, 0, 1);
+    if (Math.abs(prog - lastProg) >= 0.0005) {
+      lastProg = prog;
+      progressFill.style.transform = `scaleX(${prog.toFixed(4)})`;
+    }
+  }
+
+  // =========================================================================
+  // FULLSCREEN & INTERACTION (clean, race-free enter & exit!)
+  // =========================================================================
+  let simTime = prefersReducedMotion ? TIMELINE_TOTAL : 0.0;
+  let playing = !prefersReducedMotion;
+  let morphTriggeredAt = null;
+  let rippleStrength = 0.0;
+  let rippleAge = 10.0;
+  let fallbackImmersive = false;
+  let fsBusy = false;
+
+  let targetPointerX = 0;
+  let targetPointerY = 0;
+  let smoothPointerX = 0;
+  let smoothPointerY = 0;
+
+  function isFullscreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || fallbackImmersive);
+  }
+
+  function syncFullscreenButton() {
+    const active = isFullscreenActive();
+    btnFullscreen.setAttribute("aria-pressed", String(active));
+    btnFullscreen.setAttribute("aria-label", active ? "Выйти из полноэкранного режима" : "На весь экран");
+    btnFullscreen.setAttribute("title", active ? "Вернуть интерфейс" : "На весь экран");
+    iconEnterFs.style.display = active ? "none" : "block";
+    iconExitFs.style.display = active ? "block" : "none";
+  }
+
+  function toggleFullscreen(e) {
+    if (e) e.stopPropagation();
+    if (fsBusy) return;
+    fsBusy = true;
+    const unlock = () => {
+      fsBusy = false;
+      syncFullscreenButton();
+      scheduleResize(140);
+    };
+
+    const docEl = document.documentElement;
+    const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (nativeEl) {
+      fallbackImmersive = false;
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFn) {
+        try {
+          Promise.resolve(exitFn.call(document)).catch(() => {}).finally(unlock);
+        } catch (_) {
+          unlock();
+        }
+      } else {
+        unlock();
+      }
+      return;
+    }
+
+    const reqFn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    if (reqFn) {
+      try {
+        const res = docEl.requestFullscreen
+          ? reqFn.call(docEl, { navigationUI: "hide" })
+          : reqFn.call(docEl);
+        Promise.resolve(res)
+          .then(() => { fallbackImmersive = false; })
+          .catch(() => { fallbackImmersive = true; })
+          .finally(unlock);
+      } catch (_) {
+        fallbackImmersive = true;
+        unlock();
+      }
+    } else {
+      // iOS Safari fallback (does not block or error)
+      fallbackImmersive = !fallbackImmersive;
+      window.scrollTo(0, fallbackImmersive ? 1 : 0);
+      unlock();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) fallbackImmersive = false;
+    syncFullscreenButton();
+    scheduleResize(160);
+  });
+  document.addEventListener("webkitfullscreenchange", () => {
+    if (!document.webkitFullscreenElement) fallbackImmersive = false;
+    syncFullscreenButton();
+    scheduleResize(160);
+  });
+
+  btnFullscreen.addEventListener("click", toggleFullscreen);
+
+  window.addEventListener("pointermove", (e) => {
+    targetPointerX = (e.clientX / Math.max(1, viewW)) * 2 - 1;
+    targetPointerY = (e.clientY / Math.max(1, viewH)) * 2 - 1;
+  }, { passive: true });
+
+  window.addEventListener("pointerleave", () => {
+    targetPointerX = 0;
+    targetPointerY = 0;
+  }, { passive: true });
+
+  canvas.addEventListener("click", () => {
+    rippleStrength = Math.min(1.0, rippleStrength + 0.72);
+    rippleAge = 0.0;
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "f" || e.key === "F" || e.key === "а" || e.key === "А") {
+      toggleFullscreen();
+    } else if (e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") {
+      simTime = 0.0;
+      morphTriggeredAt = null;
+    } else if (e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы") {
+      if (morphTriggeredAt === null && simTime < SCATTER_START) {
+        morphTriggeredAt = simTime;
+      }
+    }
+  });
+
+  syncFullscreenButton();
+
+  // =========================================================================
+  // RENDER FRAME (zero heap allocation, NO halo, crisp deep-ocean backdrop)
+  // =========================================================================
+  function renderFrame(time, morphTime) {
+    const W = viewW;
+    const H = viewH;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Pure clean dark background (nothing behind except the falling digits!)
+    ctx.fillStyle = "#03030a";
+    ctx.fillRect(0, 0, W, H);
+    gctx.clearRect(0, 0, W, H);
+
+    // Framing strictly proportioned for phones
+    const effectiveW = Math.min(W, 440);
+    const topReserve = 62;
+    const dockH = cachedDockH;
+    const heartStageMix = morphTime > 0 ? smootherstep(0.0, HEART_MORPH_DUR * 0.85, morphTime) : 0;
+    const wishBlockW = Math.min(W - 18, 404);
+    const wishBlockH = wishBlockW * (250 / 680);
+    const wishReserve = heartStageMix * (wishBlockH + 20);
+    const availH = Math.max(200, H - dockH - topReserve - wishReserve);
+    const fov = Math.min(effectiveW * mix(1.38, 1.56, heartStageMix), availH * mix(0.96, 1.48, heartStageMix));
+    const midPersp = fov / CAM_DIST;
+    const screenCX = W * 0.5;
+    const screenCY = topReserve + availH * 0.5 - mix(1.66, -0.18, heartStageMix) * midPersp;
+
+    smoothPointerX += (targetPointerX - smoothPointerX) * 0.04;
+    smoothPointerY += (targetPointerY - smoothPointerY) * 0.04;
+
+    const jellyYaw = time * 0.24 + Math.sin(time * 0.36) * 0.16;
+    const heartYaw = Math.sin(time * 0.5) * 0.44;
+    const yaw = mix(jellyYaw, heartYaw, heartStageMix) + smoothPointerX * 0.4;
+    const pitch = mix(0.26, 0.04, heartStageMix) + Math.sin(time * 0.4) * mix(0.07, 0.04, heartStageMix) - smoothPointerY * 0.18;
+    const roll = Math.sin(time * 0.36 + 0.8) * mix(0.08, 0.035, heartStageMix) + smoothPointerX * 0.06;
+
+    const cosY = Math.cos(yaw),   sinY = Math.sin(yaw);
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    const cosR = Math.cos(roll),  sinR = Math.sin(roll);
+
+    const timeOmega = time * OMEGA;
+    const coreBeat = pulseWave(timeOmega - 0.18);
+    // Exact rim kinematics shared with tentacles — gentle, calm bell pulse (never flares too wide!)
+    const rimBeat = pulseWave(timeOmega - RIM_V * 1.05);
+    const rimClamp = rimBeat > 1 ? 1 : rimBeat;
+    const rimRadScale = 1.0 - rimBeat * 0.14 * RIM_V_POW118 + (1.0 - rimClamp) * 0.05 * RIM_V_POW22;
+    const rimYScale = 1.0 + rimBeat * 0.09 - (1.0 - rimClamp) * 0.03;
+    const rimYDrop = rimBeat * 0.07 * RIM_V;
+
+    const heartBeatRoot = heartbeat(time * 0.65);
+    const heartBeatScale = 1.0 + heartBeatRoot * 0.085;
+    const liftY = mix(swimOffset(time), Math.sin(time * 0.62) * 0.14, heartStageMix) + 0.32;
+
+    const timelineTime = morphTime > 0
+      ? Math.min(TIMELINE_TOTAL, SCATTER_START + morphTime)
+      : Math.min(SCATTER_START, time);
+
+    const spriteScaleK = 40 / 30;
+    const spriteAspect = CELL_H / CELL_W;
+    const rippleFront = rippleAge * 0.72;
+    const invRipple = rippleStrength > 0.002 ? rippleStrength : 0;
+
+    // 2. Main 3D jellyfish -> DIRECT seamless swirl morph -> 3D beating heart (zero clutter behind!)
+    let count = 0;
+    const nPts = points.length;
+    const sinRimT = time * 0.85;
+    const sinArmW = time * 1.65;
+    const sinArmY = time * 1.1;
+    const hasMorph = morphTime > 0;
+
+    for (let i = 0; i < nPts; i++) {
+      const p = points[i];
+      let wx, wy, wz, gradU, lum;
+
+      let clickWave = 0;
+      if (invRipple > 0) {
+        const wd = Math.abs(rippleFront - p.bodyV);
+        if (wd < 0.28) clickWave = invRipple * (1.0 - wd / 0.28);
+      }
+
+      const kind = p.kind;
+      if (kind <= 2) {
+        const beat = clamp(pulseWave(timeOmega - p.v * 1.05) + clickWave * 0.16, 0, 1.08);
+        const cb = beat > 1 ? 1 : beat;
+        const r = p.rBase * (1.0 - beat * 0.14 * p.vPow118 + (1.0 - cb) * 0.05 * p.vPow22);
+        wx = p.cosA * r;
+        wz = p.sinA * r;
+        wy = p.yBase * (1.0 + beat * 0.09 - (1.0 - cb) * 0.03) - beat * 0.07 * p.v;
+        const chromaWave = 0.055 * Math.sin(timeOmega - p.v * 3.1);
+        if (kind === 0) {
+          gradU = p.v * 0.72 + chromaWave + p.gradShift - p.ribBias * 0.1 * p.v;
+          lum = 0.78 + p.ribBias * 0.26 + 0.16 * beat * p.v + clickWave * 0.32;
+        } else if (kind === 1) {
+          gradU = 0.68 + 0.16 * Math.sin(p.angle * 4 - sinRimT) + p.gradShift;
+          lum = 1.2 + clickWave * 0.3;
+        } else {
+          gradU = 0.36 + p.v * 0.42 + p.gradShift;
+          lum = 0.54 + clickWave * 0.18;
+        }
+      } else if (kind === 3) {
+        const breathe = 1.0 - coreBeat * 0.15 + clickWave * 0.08;
+        wx = p.cosA * p.rBase * breathe;
+        wz = p.sinA * p.rBase * breathe;
+        wy = p.yBase * (1.0 + coreBeat * 0.12) + 0.05;
+        gradU = 0.05 + 0.18 * p.v + 0.05 * Math.sin(time * 1.3 + p.angle * 2);
+        lum = 1.18 + 0.22 * coreBeat + clickWave * 0.34;
+      } else if (kind === 4) {
+        const s = p.s;
+        const beat = pulseWave(timeOmega - 0.75 - s * 2.0);
+        const lag = p.lag;
+        const spiralA = p.baseAngle + s * 1.6 + 0.24 * Math.sin(time * 0.55 + s * 2.8);
+        const swayX = Math.sin(time * 0.9 - s * 3.4 + p.armIndex * 1.3) * 0.44 * lag;
+        const swayZ = Math.cos(time * 0.78 - s * 3.1 + p.armIndex * 1.5) * 0.44 * lag;
+        const totR = p.spreadBase + (1 - beat) * 0.16 * s + (p.width + Math.sin(p.rufflePhase - sinArmW) * 0.22 * (0.45 + s * 0.55)) * p.across;
+        wx = Math.cos(spiralA) * totR + swayX;
+        wz = Math.sin(spiralA) * totR + swayZ;
+        wy = 0.85 - s * p.armLen * (0.93 + 0.1 * beat) + Math.sin(s * 6 - sinArmY) * 0.04;
+        gradU = p.armGradBase + p.gradShift;
+        lum = p.armLumBase + clickWave * 0.26;
+      } else {
+        // Tentacles locked seamlessly to the pleated bell margin with moderate natural flare!
+        const s = p.s;
+        const beat = pulseWave(timeOmega - RIM_V * 1.05 - s * 2.45);
+        const lag = p.lag;
+        const radial =
+          p.anchorRBase * rimRadScale * p.flareMul +
+          (1.0 - beat) * p.openBloomMul +
+          Math.sin(time * 0.78 * p.swayFreq - s * 3.7 + p.swayPhase) * 0.46 * lag;
+        const ang =
+          p.baseAngle +
+          Math.sin(time * 0.56 * p.swayFreq - s * 2.8 + p.swayPhase * 1.3) * 0.26 * lag +
+          s * 0.14;
+        wx = Math.cos(ang) * radial;
+        wz = Math.sin(ang) * radial;
+        wy = (p.anchorYBase * rimYScale - rimYDrop) - s * p.length * (0.91 + 0.09 * beat);
+        gradU = p.crimsonSpark
+          ? 0.1 + 0.16 * s
+          : 0.58 + s * 0.42 + p.gradShift + 0.045 * Math.sin(time * 1.2 - s * 4.5 + p.tIdx);
+        lum = p.tentLumBase + clickWave * 0.3;
+      }
+
+      // Phase 1: Fast crisp assembly (0..1.8s)
+      let alpha = 1.0;
+      const formEnd = p.formStart + p.formDur;
+      if (time < formEnd) {
+        const form = smootherstep(p.formStart, formEnd, time);
+        wx = mix(p.startX, wx, form);
+        wy = mix(p.startY, wy, form);
+        wz = mix(p.startZ, wz, form);
+        const spin = (1.0 - form) * 0.9;
+        const cS = Math.cos(spin), sS = Math.sin(spin);
+        const rx = wx * cS - wz * sS;
+        wz = wx * sS + wz * cS;
+        wx = rx;
+        alpha = smootherstep(p.formStart - 0.14, p.formStart + 0.26, time);
+        if (alpha <= 0.015) continue;
+      }
+
+      // Phase 3: Direct swirling parabolic morph straight from jellyfish -> 3D beating heart!
+      let heartMorph = 0;
+      if (hasMorph && morphTime > p.morphDelay) {
+        heartMorph = smootherstep(p.morphDelay, p.morphDelay + p.morphDur, morphTime);
+        // Zero-Math.pow parabolic swirl flare peaks cleanly at m = 0.5 and lands inside the heart!
+        const arc = 4.0 * heartMorph * (1.0 - heartMorph);
+        const bScale = heartBeatScale + clickWave * 0.08;
+        wx = mix(wx, p.heartX * bScale, heartMorph) + p.arcX * arc;
+        wy = mix(wy, p.heartY * bScale - 0.15, heartMorph) + p.arcY * arc;
+        wz = mix(wz, p.heartZ * bScale, heartMorph) + p.arcZ * arc;
+
+        let hGrad;
+        if (p.heartSparkle) {
+          hGrad = 0.76 + 0.16 * Math.sin(time * 1.1 + p.seed * 10);
+        } else if (p.heartEdge > 0) {
+          hGrad = 0.06 + 0.36 * (0.5 + 0.5 * Math.sin(time * 1.0 + p.heartX * 1.2 + p.heartY));
+        } else if (p.heartEdge < 0) {
+          hGrad = 0.02 + 0.12 * p.heartRadial;
+        } else {
+          hGrad = 0.04 + 0.34 * p.heartRadial + 0.08 * Math.sin(time * 0.85 - p.heartY * 0.9);
+        }
+        gradU = mix(gradU, hGrad, heartMorph);
+
+        const hLum = p.heartEdge > 0
+          ? 1.24 + heartBeatRoot * 0.24
+          : p.heartEdge < 0
+            ? 1.14 + heartBeatRoot * 0.22
+            : 0.80 + p.heartRadial * 0.30 + heartBeatRoot * 0.18;
+        lum = mix(lum, hLum + clickWave * 0.24, heartMorph);
+      }
+
+      // Inline 3D projection
+      const wyOff = wy + liftY;
+      const x1 = wx * cosY - wz * sinY;
+      const z1 = wx * sinY + wz * cosY;
+      const x2 = x1 * cosR - wyOff * sinR;
+      const y2 = x1 * sinR + wyOff * cosR;
+      const y3 = y2 * cosP - z1 * sinP;
+      const z3 = y2 * sinP + z1 * cosP;
+      const zCam = z3 + CAM_DIST;
+      if (zCam <= 1.2) continue;
+
+      const persp = fov / zCam;
+      const sx = screenCX + x2 * persp;
+      const sy = screenCY - y3 * persp;
+      if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+
+      const depthFactor = clamp((CAM_DIST + 3.2 - zCam) / 6.2, 0.25, 1.15);
+      let rimBoost = 1.0;
+      if (kind === 0) {
+        const facing = clamp(z3 / 2.6, -1, 1);
+        const edge = 1.0 - Math.abs(facing);
+        rimBoost = 0.74 + (facing > 0 ? 0.36 * facing : 0) + 0.38 * edge * edge;
+      }
+
+      const totalLum = lum * rimBoost * mix(0.46, 1.08, depthFactor);
+      const tier = totalLum < 0.66 ? 0 : totalLum < 0.94 ? 1 : totalLum < 1.16 ? 2 : 3;
+      const hueRow = clamp((gradU * (ATLAS_HUES - 1) + 0.5) | 0, 0, ATLAS_HUES - 1);
+      const digitTick = Math.floor(time * p.digitRate - p.v * 3.0);
+      const ch = (((p.digitBase + digitTick) % 10) + 10) % 10;
+      const shimmer = 0.9 + 0.1 * Math.sin(time * 1.1 + p.shimmerPhase);
+
+      pSX[count] = sx;
+      pSY[count] = sy;
+      pZ[count] = zCam;
+      pSize[count] = clamp(persp * p.sizeMul * (1.0 - heartMorph * 0.04), 8.5, 29);
+      pAlpha[count] = clamp(alpha * shimmer * mix(0.36, 0.98, depthFactor), 0, 1);
+      pSprite[count] = hueRow * ATLAS_STRIDE + tier * 10 + ch;
+      count++;
+    }
+
+    // 4. Digit-rasterized "С Новым годом ❤️" assembling cleanly between 10.2s and 14.7s!
+    if (morphTime > WISH_START_OFFSET) {
+      const wishElapsed = morphTime - WISH_START_OFFSET;
+      const wishCenterY = H - dockH - wishBlockH * 0.5 - 10;
+      const wishGlyphBase = clamp(wishBlockW * 0.0112, 3.8, 5.2);
+      const hBeatMul = 1.0 + heartBeatRoot * 0.14;
+      for (let i = 0; i < wishPoints.length; i++) {
+        const wp = wishPoints[i];
+        const tLocal = wishElapsed - wp.delay;
+        if (tLocal <= 0) continue;
+        const m = smootherstep(0.0, wp.dur, tLocal);
+        let nx = mix(wp.startNX, wp.nx, m);
+        let ny = mix(wp.startNY, wp.ny, m);
+        if (wp.isHeart && m > 0.3) {
+          const hm = mix(1.0, hBeatMul, m);
+          nx = wp.hcxNorm + (nx - wp.hcxNorm) * hm;
+          ny = wp.hcyNorm + (ny - wp.hcyNorm) * hm;
+        }
+        const tier = wp.isHeart ? (heartBeatRoot > 0.35 ? 3 : 2) : (m > 0.8 ? 2 : 1);
+        const ch = (((wp.digitBase + Math.floor(time * wp.digitRate)) % 10) + 10) % 10;
+        pSX[count] = screenCX + nx * wishBlockW;
+        pSY[count] = wishCenterY + ny * wishBlockW;
+        pZ[count] = 1.0;
+        pSize[count] = wishGlyphBase * wp.sizeMul;
+        pAlpha[count] = clamp(smootherstep(0.0, wp.dur * 0.5, tLocal) * (0.88 + 0.12 * Math.sin(time * 1.2 + wp.shimmerPhase)), 0, 1);
+        pSprite[count] = wp.hueRow * ATLAS_STRIDE + tier * 10 + ch;
+        count++;
+      }
+    }
+
+    // Back-to-front O(N) insertion sort over warm index array
+    if (count !== lastDrawCount) {
+      for (let i = 0; i < count; i++) order[i] = i;
+      lastDrawCount = count;
+    }
+    for (let i = 1; i < count; i++) {
+      const idx = order[i];
+      const keyZ = pZ[idx];
+      let j = i - 1;
+      while (j >= 0 && pZ[order[j]] < keyZ) {
+        order[j + 1] = order[j];
+        j--;
+      }
+      order[j + 1] = idx;
+    }
+
+    // Tumbling 3D white -> lavender -> purple digit-snowflakes (behind heart & text!)
+    if (morphTime > 2.4) {
+      const snowFade = smootherstep(2.4, 4.8, morphTime);
+      const maxSnowY = Math.max(220, H - dockH);
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        const sf = snowflakes[i];
+        const fy = (sf.ny0 + time * sf.speed) % 1.0;
+        const cx = (sf.nx + Math.sin(time * sf.swayFreq + sf.phase) * sf.swayAmp) * W;
+        const cy = fy * maxSnowY;
+        const edgeFade = smootherstep(0.0, 0.1, fy) * smootherstep(1.0, 0.84, fy);
+        const flakeAlpha = sf.alpha * snowFade * edgeFade;
+        if (flakeAlpha <= 0.02) continue;
+
+        // Constrained ±24° 3D tilt + full continuous Z spin so 6-pointed star ALWAYS stays unmistakable!
+        const rx = Math.sin(time * sf.rxSpd + sf.phase) * 0.42;
+        const ry = Math.cos(time * sf.rySpd + sf.phase) * 0.42;
+        const rz = sf.rotZ0 + time * sf.rzSpd;
+        const crx = Math.cos(rx), srx = Math.sin(rx);
+        const cry = Math.cos(ry), sry = Math.sin(ry);
+        const crz = Math.cos(rz), srz = Math.sin(rz);
+
+        const baseGlyph = clamp(sf.radius * 0.142, 3.8, 5.6);
+        const dTick = Math.floor(time * sf.digitRate);
+        for (let k = 0; k < FLAKE_TEMPLATE.length; k++) {
+          const tp = FLAKE_TEMPLATE[k];
+          // Rotate Z -> X -> Y for true tumbling 3D crystal perspective!
+          const x1 = tp.x * crz - tp.y * srz;
+          const y1 = tp.x * srz + tp.y * crz;
+          const z1 = tp.z;
+
+          const y2 = y1 * crx - z1 * srx;
+          const z2 = y1 * srx + z1 * crx;
+
+          const x3 = x1 * cry + z2 * sry;
+          const z3 = -x1 * sry + z2 * cry;
+
+          const pMul = 3.2 / (3.2 - z3 * 0.65);
+          const sx = cx + x3 * sf.radius * pMul;
+          const sy = cy + y2 * sf.radius * pMul;
+          const drawW = baseGlyph * pMul * spriteScaleK;
+          const drawH = drawW * spriteAspect;
+
+          // Pure white crystal core -> pearl lavender -> vibrant purple arm tips!
+          const gU = clamp(tp.rNorm * 0.78 + fy * 0.22, 0, 1);
+          const gIdx = (gU * (SNOW_ROWS - 1) + 0.5) | 0;
+          const ch = (sf.digitBase + tp.dOff + dTick) % 10;
+          const depthA = clamp(0.68 + z3 * 0.34, 0.32, 1.0);
+          gctx.globalAlpha = flakeAlpha * depthA;
+          gctx.drawImage(
+            snowAtlas,
+            ch * CELL_W, gIdx * CELL_H, CELL_W, CELL_H,
+            sx - drawW * 0.5, sy - drawH * 0.5, drawW, drawH
+          );
+        }
+      }
+    }
+
+    // Crisp digit sprite pass (heart, jellyfish, "С Новым годом ❤️")
+    for (let i = 0; i < count; i++) {
+      const k = order[i];
+      const spr = pSprite[k];
+      const drawW = pSize[k] * spriteScaleK;
+      const drawH = drawW * spriteAspect;
+      gctx.globalAlpha = pAlpha[k];
+      gctx.drawImage(
+        atlas,
+        SRC_X[spr], SRC_Y[spr], CELL_W, CELL_H,
+        pSX[k] - drawW * 0.5, pSY[k] - drawH * 0.5, drawW, drawH
+      );
+    }
+    gctx.globalAlpha = 1.0;
+
+    // Ultra-restrained crisp tight sheen (NO wide ambient glow around the model!)
+    bctx1.clearRect(0, 0, bloom1.width, bloom1.height);
+    bctx1.drawImage(glyphCanvas, 0, 0, bloom1.width, bloom1.height);
+    bctx2.clearRect(0, 0, bloom2.width, bloom2.height);
+    bctx2.drawImage(bloom1, 0, 0, bloom2.width, bloom2.height);
+
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.16 + rippleStrength * 0.08;
+    ctx.drawImage(bloom1, 0, 0, W, H);
+    ctx.globalAlpha = 0.09 + rippleStrength * 0.05;
+    ctx.drawImage(bloom2, 0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1.0;
+
+    // Razor-sharp digits on top
+    ctx.drawImage(glyphCanvas, 0, 0, W, H);
+
+    updateCodeScroll(timelineTime);
+  }
+
+  // =========================================================================
+  // MAIN LOOP (60/120 fps silky smooth)
+  // =========================================================================
+  let lastNow = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+
+    if (playing) simTime += dt;
+    rippleAge += dt;
+    if (rippleStrength > 0) rippleStrength = Math.max(0, rippleStrength - dt * 0.65);
+
+    let morphTime = 0;
+    if (morphTriggeredAt !== null) {
+      morphTime = Math.max(0, simTime - morphTriggeredAt);
+    } else if (simTime > SCATTER_START) {
+      morphTime = simTime - SCATTER_START;
+    }
+
+    renderFrame(simTime, morphTime);
+    requestAnimationFrame(tick);
+  }
+
+  if (prefersReducedMotion) {
+    renderFrame(TIMELINE_TOTAL, TIMELINE_TOTAL - SCATTER_START);
+  } else {
+    renderFrame(0, 0);
+  }
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>
